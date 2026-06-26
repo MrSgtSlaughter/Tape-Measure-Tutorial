@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tape Reader — Apprentice Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Lexend:wght@400;600&family=Comic+Neue:wght@400;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+@font-face{
+  font-family:'OpenDyslexic';
+  src:url('https://cdn.jsdelivr.net/npm/open-dyslexic@1.0.3/open-dyslexic-regular.woff') format('woff');
+  font-weight:normal;font-style:normal;font-display:swap;
+}
+:root{
+  --tape:#F5C518;
+  --tape-edge:#D9A800;
+  --ink:#17181B;
+  --steel:#2D4A5E;
+  --steel-light:#3C627C;
+  --paper:#EAE6DC;
+  --panel:#FFFFFF;
+  --good:#2E9E5B;
+  --bad:#D64545;
+  --readout-bg:#0E1A12;
+  --readout-text:#46E07A;
+  --shadow:0 6px 18px rgba(20,24,30,.18);
+  --body-font:'Inter',system-ui,-apple-system,sans-serif;
+  --display-font:'Barlow Condensed',Impact,sans-serif;
+  --readout-font:'Roboto Mono',monospace;
+  --fs:1;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--body-font);
+  background:
+    linear-gradient(rgba(45,74,94,.04) 1px,transparent 1px) 0 0/100% 26px,
+    var(--paper);
+  color:var(--ink);
+  font-size:calc(16px * var(--fs));
+  line-height:1.45;
+  min-height:100vh;
+  padding-bottom:40px;
+}
+body.dark{
+  --paper:#15171C;--panel:#23262E;--ink:#F1EFE9;--steel:#5E8AA8;--steel-light:#73A3C2;
+  --shadow:0 6px 18px rgba(0,0,0,.5);
+}
+body.contrast{
+  --paper:#000;--panel:#000;--ink:#fff;--steel:#FFD200;--steel-light:#FFE34d;
+  --good:#39FF7A;--bad:#FF5b5b;
+}
+body.contrast .card{border:2px solid var(--ink)}
+
+.app{max-width:560px;margin:0 auto;padding:0 14px}
+
+/* Header */
+header{
+  background:var(--steel);
+  color:#fff;
+  padding:10px 14px;
+  display:flex;align-items:center;gap:10px;
+  border-bottom:4px solid var(--ink);
+  position:sticky;top:0;z-index:30;
+}
+header .logo{
+  font-family:var(--display-font);
+  font-weight:700;font-size:1.5em;letter-spacing:.5px;line-height:1;
+  text-transform:uppercase;display:flex;align-items:center;gap:8px;
+}
+header .logo span.ic{
+  background:var(--tape);color:var(--ink);
+  border-radius:5px;padding:2px 7px;font-size:.85em;
+  border:2px solid var(--ink);
+}
+header .sub{font-size:.62em;font-weight:600;letter-spacing:2px;opacity:.85;font-family:var(--body-font);text-transform:uppercase;display:block}
+header .spacer{flex:1}
+.iconbtn{
+  background:rgba(255,255,255,.14);color:#fff;border:none;border-radius:8px;
+  width:40px;height:40px;font-size:1.15em;cursor:pointer;display:grid;place-items:center;
+}
+.iconbtn:active{transform:scale(.93)}
+.langbtn{
+  background:var(--tape);color:var(--ink);border:2px solid var(--ink);
+  border-radius:8px;height:40px;padding:0 12px;font-weight:700;cursor:pointer;font-size:.85em;
+}
+
+/* UDL toolbar */
+#udl{
+  background:var(--panel);border-bottom:1px solid rgba(125,125,125,.25);
+  padding:10px 14px;display:none;
+}
+#udl.open{display:block}
+#udl .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:560px;margin:0 auto}
+#udl label{font-size:.72em;font-weight:700;text-transform:uppercase;letter-spacing:.5px;opacity:.7;width:100%}
+.chip{
+  border:2px solid var(--steel);background:transparent;color:var(--ink);
+  border-radius:20px;padding:7px 13px;font-size:.85em;font-weight:600;cursor:pointer;font-family:inherit;
+}
+.chip.active{background:var(--steel);color:#fff}
+
+/* Tabs */
+.tabs{display:flex;gap:6px;margin:14px 0}
+.tab{
+  flex:1;background:var(--panel);border:2px solid var(--ink);border-radius:12px;
+  padding:12px 6px;font-family:var(--display-font);font-size:1.25em;font-weight:600;
+  text-transform:uppercase;letter-spacing:1px;cursor:pointer;color:var(--ink);box-shadow:var(--shadow);
+}
+.tab.active{background:var(--ink);color:var(--tape)}
+
+.card{
+  background:var(--panel);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow);
+}
+.eyebrow{font-size:.7em;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--steel);margin:0 0 4px}
+h2.title{font-family:var(--display-font);font-size:1.7em;font-weight:600;margin:0 0 10px;text-transform:uppercase;letter-spacing:.5px}
+
+/* Tape SVG */
+.tape-wrap{width:100%;overflow:hidden;border-radius:12px}
+svg.tape{width:100%;height:auto;display:block;touch-action:none}
+
+/* Readout */
+.readout{
+  background:var(--readout-bg);border-radius:10px;padding:12px 14px;margin:12px 0;
+  display:flex;align-items:center;justify-content:center;gap:10px;border:2px solid #000;
+}
+.readout .val{
+  font-family:var(--readout-font);font-weight:700;color:var(--readout-text);
+  font-size:2.1em;letter-spacing:1px;text-shadow:0 0 8px rgba(70,224,122,.5);
+}
+.readout .unit{color:var(--readout-text);opacity:.6;font-family:var(--readout-font);font-size:1em}
+
+/* Difficulty */
+.difficulty{display:flex;gap:6px;margin-bottom:12px}
+.diff{
+  flex:1;border:2px solid var(--steel);background:transparent;border-radius:10px;
+  padding:9px 4px;font-weight:700;cursor:pointer;color:var(--ink);font-family:inherit;font-size:.82em;line-height:1.2;
+}
+.diff small{display:block;font-weight:500;opacity:.7;font-size:.82em;margin-top:2px}
+.diff.active{background:var(--steel);color:#fff;border-color:var(--steel)}
+
+.prompt{font-size:1.05em;font-weight:600;text-align:center;margin:4px 0 14px;min-height:1.4em}
+
+/* Options */
+.options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{
+  background:var(--panel);border:2px solid var(--ink);border-radius:12px;padding:16px 6px;
+  font-family:var(--readout-font);font-weight:700;font-size:1.35em;cursor:pointer;color:var(--ink);
+  transition:transform .08s;
+}
+.opt:active{transform:scale(.96)}
+.opt.correct{background:var(--good);color:#fff;border-color:var(--good)}
+.opt.wrong{background:var(--bad);color:#fff;border-color:var(--bad)}
+.opt.dim{opacity:.4}
+.opt:disabled{cursor:default}
+
+/* Feedback */
+.feedback{
+  margin-top:14px;border-radius:12px;padding:14px;display:none;align-items:flex-start;gap:10px;
+}
+.feedback.show{display:flex}
+.feedback.right{background:rgba(46,158,91,.14);border:2px solid var(--good)}
+.feedback.no{background:rgba(214,69,69,.12);border:2px solid var(--bad)}
+.feedback .f-ic{font-size:1.5em;line-height:1}
+.feedback .f-txt{flex:1;font-size:.92em}
+.feedback .f-txt b{font-family:var(--readout-font)}
+
+.nextbtn{
+  width:100%;margin-top:12px;background:var(--tape);color:var(--ink);border:3px solid var(--ink);
+  border-radius:12px;padding:15px;font-family:var(--display-font);font-size:1.4em;font-weight:700;
+  text-transform:uppercase;letter-spacing:1px;cursor:pointer;box-shadow:var(--shadow);
+}
+.nextbtn:active{transform:translateY(2px)}
+
+/* Score bar */
+.scorebar{display:flex;gap:10px;margin-bottom:14px}
+.stat{
+  flex:1;background:var(--panel);border-radius:12px;padding:10px;text-align:center;box-shadow:var(--shadow);
+}
+.stat .num{font-family:var(--display-font);font-size:1.9em;font-weight:700;line-height:1}
+.stat .lbl{font-size:.62em;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.6}
+.stat.streak .num{color:var(--tape);-webkit-text-stroke:1px var(--ink)}
+body.dark .stat.streak .num,body.contrast .stat.streak .num{-webkit-text-stroke:1px var(--ink)}
+
+/* Learn legend */
+.legend{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.lg-row{
+  display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;cursor:pointer;
+  border:2px solid transparent;background:rgba(125,125,125,.07);
+}
+.lg-row.active{border-color:var(--steel);background:rgba(45,74,94,.1)}
+.lg-swatch{width:6px;border-radius:3px;background:var(--ink);flex-shrink:0}
+.lg-row .lg-name{font-family:var(--readout-font);font-weight:700;font-size:1.05em;width:74px}
+.lg-row .lg-desc{font-size:.84em;flex:1;opacity:.85}
+
+.hint{font-size:.8em;opacity:.7;text-align:center;margin-top:10px}
+.foot{text-align:center;font-size:.72em;opacity:.5;margin-top:18px;font-weight:600;letter-spacing:.5px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="ic">in</span>Tape Reader<span class="sub">UA Local 449 · Apprentice Trainer</span></div>
+  <div class="spacer"></div>
+  <button class="iconbtn" id="readBtn" title="Read aloud" aria-label="Read aloud">&#128264;</button>
+  <button class="iconbtn" id="udlBtn" title="Tools" aria-label="Helpful tools">&#9881;</button>
+  <button class="langbtn" id="langBtn">ES</button>
+</header>
+
+<div id="udl">
+  <div class="row">
+    <label data-i="toolsLabel">Helpful Tools</label>
+    <button class="chip" data-act="size" data-val="1" data-i="textNormal">Text: Normal</button>
+    <button class="chip" data-act="dark" data-i="darkMode">Dark</button>
+    <button class="chip" data-act="contrast" data-i="highContrast">High Contrast</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label data-i="fontLabel">Font</label>
+    <button class="chip active" data-act="font" data-val="default" data-i="fontDefault">Default</button>
+    <button class="chip" data-act="font" data-val="lexend">Lexend</button>
+    <button class="chip" data-act="font" data-val="dyslexic">OpenDyslexic</button>
+    <button class="chip" data-act="font" data-val="comic">Comic Neue</button>
+  </div>
+</div>
+
+<div class="app">
+  <div class="tabs">
+    <button class="tab active" id="tabPractice" data-i="tabPractice">Practice</button>
+    <button class="tab" id="tabLearn" data-i="tabLearn">Learn the Marks</button>
+  </div>
+
+  <!-- PRACTICE -->
+  <div id="practiceView">
+    <div class="scorebar">
+      <div class="stat"><div class="num" id="scoreNum">0</div><div class="lbl" data-i="correct">Correct</div></div>
+      <div class="stat streak"><div class="num" id="streakNum">0</div><div class="lbl" data-i="streak">Streak</div></div>
+      <div class="stat"><div class="num" id="bestNum">0</div><div class="lbl" data-i="best">Best</div></div>
+    </div>
+
+    <div class="card">
+      <div class="difficulty">
+        <button class="diff active" data-diff="4">&frac14;<small data-i="diffEasy">Halves &amp; quarters</small></button>
+        <button class="diff" data-diff="2">&frac18;<small data-i="diffMed">Eighths</small></button>
+        <button class="diff" data-diff="1">1/16<small data-i="diffHard">Sixteenths</small></button>
+      </div>
+
+      <p class="prompt" id="prompt" data-i="promptText">What measurement is the red arrow on?</p>
+
+      <div class="tape-wrap"><svg class="tape" id="tapeSvg" viewBox="0 0 640 230" role="img" aria-label="Tape measure"></svg></div>
+
+      <div class="readout">
+        <span class="val" id="readout">--</span>
+        <span class="unit">in</span>
+      </div>
+
+      <div class="options" id="options"></div>
+
+      <div class="feedback" id="feedback">
+        <div class="f-ic" id="fbIc"></div>
+        <div class="f-txt" id="fbTxt"></div>
+      </div>
+
+      <button class="nextbtn" id="nextBtn" style="display:none" data-i="nextBtn">Next &rarr;</button>
+    </div>
+    <p class="hint" data-i="hintPractice">Tip: count the marks past the last inch number.</p>
+  </div>
+
+  <!-- LEARN -->
+  <div id="learnView" style="display:none">
+    <div class="card">
+      <p class="eyebrow" data-i="learnEyebrow">Anatomy of one inch</p>
+      <h2 class="title" data-i="learnTitle">Tap a mark to learn it</h2>
+      <div class="tape-wrap"><svg class="tape" id="learnSvg" viewBox="0 0 640 230" role="img" aria-label="One inch of tape"></svg></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <p class="hint" data-i="hintLearn">Every inch splits in half, then in half again, and again.</p>
+  </div>
+
+  <div class="foot">PixelED Path, LLC</div>
+</div>
+
+<script>
+"use strict";
+
+/* ---------------- i18n ---------------- */
+var STR = {
+  en:{
+    tabPractice:"Practice", tabLearn:"Learn the Marks",
+    toolsLabel:"Helpful Tools", textNormal:"Text: Normal", textLarge:"Text: Large", textXL:"Text: X-Large",
+    darkMode:"Dark", highContrast:"High Contrast",
+    fontLabel:"Font", fontDefault:"Default",
+    correct:"Correct", streak:"Streak", best:"Best",
+    diffEasy:"Halves & quarters", diffMed:"Eighths", diffHard:"Sixteenths",
+    promptText:"What measurement is the red arrow on?",
+    nextBtn:"Next \u2192",
+    hintPractice:"Tip: count the marks past the last inch number.",
+    learnEyebrow:"Anatomy of one inch", learnTitle:"Tap a mark to learn it",
+    hintLearn:"Every inch splits in half, then in half again, and again.",
+    rightMsg:["Nailed it.","Dead on.","Perfect read.","That's the one.","Spot on."],
+    wrongMsg:"Not quite.", theAnswerWas:"The answer was",
+    legend:[
+      {n:"Inch", d:"The longest line, with a number. One full inch."},
+      {n:"1/2", d:"The second-longest line, exactly halfway between inches."},
+      {n:"1/4", d:"Half of a half. The 3/4 mark sits the same distance from the next inch."},
+      {n:"1/8", d:"Splits each quarter in two. Eight of these per inch."},
+      {n:"1/16", d:"The shortest lines. Sixteen tiny steps make one inch."}
+    ],
+    learnRead:"This is the"
+  },
+  es:{
+    tabPractice:"Practicar", tabLearn:"Aprende las Marcas",
+    toolsLabel:"Herramientas \u00DAtiles", textNormal:"Texto: Normal", textLarge:"Texto: Grande", textXL:"Texto: Muy Grande",
+    darkMode:"Oscuro", highContrast:"Alto Contraste",
+    fontLabel:"Fuente", fontDefault:"Predeterminada",
+    correct:"Correctas", streak:"Racha", best:"M\u00E1xima",
+    diffEasy:"Medios y cuartos", diffMed:"Octavos", diffHard:"Dieciseisavos",
+    promptText:"\u00BFEn qu\u00E9 medida est\u00E1 la flecha roja?",
+    nextBtn:"Siguiente \u2192",
+    hintPractice:"Consejo: cuenta las marcas despu\u00E9s del \u00FAltimo n\u00FAmero de pulgada.",
+    learnEyebrow:"Anatom\u00EDa de una pulgada", learnTitle:"Toca una marca para aprenderla",
+    hintLearn:"Cada pulgada se divide a la mitad, otra vez a la mitad, y otra vez.",
+    rightMsg:["\u00A1Perfecto!","\u00A1Exacto!","\u00A1Lectura perfecta!","\u00A1Esa es!","\u00A1Justo!"],
+    wrongMsg:"Casi.", theAnswerWas:"La respuesta era",
+    legend:[
+      {n:"Pulgada", d:"La l\u00EDnea m\u00E1s larga, con n\u00FAmero. Una pulgada completa."},
+      {n:"1/2", d:"La segunda l\u00EDnea m\u00E1s larga, justo a la mitad entre pulgadas."},
+      {n:"1/4", d:"La mitad de la mitad. La marca de 3/4 queda igual de cerca de la pulgada siguiente."},
+      {n:"1/8", d:"Divide cada cuarto en dos. Ocho de estas por pulgada."},
+      {n:"1/16", d:"Las l\u00EDneas m\u00E1s cortas. Diecis\u00E9is pasitos forman una pulgada."}
+    ],
+    learnRead:"Esta es la"
+  }
+};
+
+/* ---------------- State ---------------- */
+var state = {
+  lang:"en",
+  difficulty:4,        // step in sixteenths: 4=halves/quarters, 2=eighths, 1=sixteenths
+  current:null,        // {sixteenths, base, span}
+  answered:false,
+  score:0, streak:0, best:0,
+  fontSize:1, font:"default", dark:false, contrast:false,
+  learnSel:0
+};
+
+/* ---------------- Fraction helpers ---------------- */
+function gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ var t=b; b=a%b; a=t; } return a; }
+
+function formatMeasure(sixteenths){
+  var inches = Math.floor(sixteenths/16);
+  var rem = sixteenths % 16;
+  if(rem === 0) return inches + '"';
+  var g = gcd(rem,16);
+  var num = rem/g, den = 16/g;
+  var frac = num + "/" + den;
+  if(inches === 0) return frac + '"';
+  return inches + " " + frac + '"';
+}
+
+/* ---------------- Tape rendering ---------------- */
+var TAPE_W=640, TAPE_H=230, PAD=34, TOP=58, BOTTOM_TXT=TAPE_H-18;
+
+function tickInfo(sxt){           // sxt = position within inch, 0..15
+  if(sxt===0)  return {len:78,w:3.2,cls:"inch"};
+  if(sxt===8)  return {len:58,w:2.6,cls:"half"};
+  if(sxt===4||sxt===12) return {len:44,w:2.2,cls:"quarter"};
+  if(sxt%4===2) return {len:32,w:1.7,cls:"eighth"};
+  return {len:21,w:1.1,cls:"sixteenth"};
+}
+
+function buildTape(svg, baseInch, spanInches, targetSxt, opts){
+  opts = opts || {};
+  var usable = TAPE_W - PAD*2;
+  var inchW = usable / spanInches;
+  var step = inchW / 16;
+  var inkColor = "var(--ink)";
+  var parts = [];
+
+  // tape body
+  parts.push('<rect x="0" y="'+TOP+'" width="'+TAPE_W+'" height="'+(TAPE_H-TOP-40)+'" fill="var(--tape)"/>');
+  parts.push('<rect x="0" y="'+TOP+'" width="'+TAPE_W+'" height="6" fill="var(--tape-edge)"/>');
+
+  var totalTicks = spanInches*16;
+  for(var i=0;i<=totalTicks;i++){
+    var x = PAD + i*step;
+    var sxt = (baseInch*16 + i) % 16;
+    var info = tickInfo(sxt);
+    parts.push('<line x1="'+x.toFixed(2)+'" y1="'+TOP+'" x2="'+x.toFixed(2)+'" y2="'+(TOP+info.len)+'" stroke="'+inkColor+'" stroke-width="'+info.w+'"/>');
+    if(sxt===0){
+      var inchNum = baseInch + Math.round(i/16);
+      parts.push('<text x="'+x.toFixed(2)+'" y="'+BOTTOM_TXT+'" text-anchor="middle" font-family="var(--display-font)" font-size="30" font-weight="700" fill="'+inkColor+'">'+inchNum+'</text>');
+    }
+  }
+
+  // optional highlight family (learn mode)
+  if(opts.highlight !== undefined && opts.highlight !== null){
+    for(var j=0;j<=totalTicks;j++){
+      var sx = (baseInch*16 + j) % 16;
+      if(matchFamily(sx, opts.highlight)){
+        var hx = PAD + j*step;
+        var hinfo = tickInfo(sx);
+        parts.push('<line x1="'+hx.toFixed(2)+'" y1="'+TOP+'" x2="'+hx.toFixed(2)+'" y2="'+(TOP+hinfo.len)+'" stroke="var(--bad)" stroke-width="'+(hinfo.w+2.4)+'" stroke-linecap="round"/>');
+      }
+    }
+  }
+
+  // target marker (practice mode)
+  if(targetSxt !== null && targetSxt !== undefined){
+    var tIndex = targetSxt - baseInch*16;
+    var tx = PAD + tIndex*step;
+    // dashed guide line
+    parts.push('<line x1="'+tx.toFixed(2)+'" y1="18" x2="'+tx.toFixed(2)+'" y2="'+(TOP+78)+'" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4 4" opacity="0.55"/>');
+    // arrow
+    var ay=14, aw=11, ah=16;
+    parts.push('<polygon points="'+tx.toFixed(2)+','+(ay+ah)+' '+(tx-aw).toFixed(2)+','+ay+' '+(tx+aw).toFixed(2)+','+ay+'" fill="var(--bad)"/>');
+    parts.push('<circle cx="'+tx.toFixed(2)+'" cy="'+(ay-2)+'" r="4" fill="var(--bad)"/>');
+  }
+
+  svg.innerHTML = parts.join("");
+}
+
+function matchFamily(sxt, fam){
+  // fam: 0 inch,1 half,2 quarter,3 eighth,4 sixteenth
+  if(fam===0) return sxt===0;
+  if(fam===1) return sxt===8;
+  if(fam===2) return sxt===4||sxt===12;
+  if(fam===3) return sxt%4===2;
+  if(fam===4) return sxt%2===1;
+  return false;
+}
+
+/* ---------------- Practice logic ---------------- */
+function randInt(n){ return Math.floor(Math.random()*n); }
+
+function newQuestion(){
+  state.answered = false;
+  var step = state.difficulty;
+  // pick a target as a multiple of step, between 1/step.. avoid landing exactly on whole inch too often but allow it
+  var maxUnits = (16/step) - 0;           // units within an inch
+  var unit = randInt(maxUnits + 1);        // 0..maxUnits
+  var inchPart = 1 + randInt(7);           // inches 1..7 (room for context)
+  // 1 in 7 chance the answer is a clean whole inch
+  var sxt;
+  if(unit === 0 && Math.random() < 0.6){ unit = 1 + randInt(maxUnits); }
+  sxt = inchPart*16 + unit*step;
+
+  var span = 2;
+  var targetInch = Math.floor(sxt/16);
+  var base = Math.max(0, targetInch - 1);
+  state.current = {sixteenths:sxt, base:base, span:span};
+
+  buildTape(document.getElementById("tapeSvg"), base, span, sxt, {});
+  document.getElementById("readout").textContent = "--";
+  renderOptions();
+  var fb = document.getElementById("feedback");
+  fb.className = "feedback";
+  document.getElementById("nextBtn").style.display = "none";
+}
+
+function buildDistractors(correct, step){
+  var set = {}; set[correct]=true;
+  var out = [];
+  var tries=0;
+  while(out.length<3 && tries<60){
+    tries++;
+    var kind = randInt(3);
+    var cand;
+    if(kind===0){ cand = correct + step*(randInt(2)?1:-1); }       // off by one tick
+    else if(kind===1){ cand = correct + 16*(randInt(2)?1:-1); }    // off by one inch
+    else { cand = correct + step*(randInt(2)?2:-2); }              // off by two ticks
+    if(cand>0 && !set[cand]){ set[cand]=true; out.push(cand); }
+  }
+  // fallback fill
+  var extra = step;
+  while(out.length<3){ var c=correct+extra; if(c>0&&!set[c]){set[c]=true;out.push(c);} extra+=step; }
+  return out;
+}
+
+function renderOptions(){
+  var correct = state.current.sixteenths;
+  var opts = buildDistractors(correct, state.difficulty).concat([correct]);
+  // shuffle
+  for(var i=opts.length-1;i>0;i--){ var k=randInt(i+1); var t=opts[i]; opts[i]=opts[k]; opts[k]=t; }
+  var box = document.getElementById("options");
+  box.innerHTML = "";
+  opts.forEach(function(v){
+    var b=document.createElement("button");
+    b.className="opt";
+    b.textContent=formatMeasure(v);
+    b.dataset.val=v;
+    b.onclick=function(){ pick(v,b); };
+    box.appendChild(b);
+  });
+}
+
+function pick(val, btn){
+  if(state.answered) return;
+  state.answered = true;
+  var correct = state.current.sixteenths;
+  var right = (val===correct);
+  document.getElementById("readout").textContent = formatMeasure(correct).replace('"','');
+
+  var all = document.querySelectorAll("#options .opt");
+  all.forEach(function(b){
+    b.disabled=true;
+    var bv = parseInt(b.dataset.val,10);
+    if(bv===correct) b.classList.add("correct");
+    else if(b===btn) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+
+  var s=STR[state.lang];
+  var fb=document.getElementById("feedback");
+  if(right){
+    state.score++; state.streak++;
+    if(state.streak>state.best) state.best=state.streak;
+    fb.className="feedback show right";
+    document.getElementById("fbIc").textContent="\u2705";
+    document.getElementById("fbTxt").innerHTML = s.rightMsg[randInt(s.rightMsg.length)] + " <b>" + formatMeasure(correct) + "</b>";
+    speak(s.rightMsg[0] + ". " + spokenMeasure(correct));
+  } else {
+    state.streak=0;
+    fb.className="feedback show no";
+    document.getElementById("fbIc").textContent="\u274C";
+    document.getElementById("fbTxt").innerHTML = s.wrongMsg + " " + s.theAnswerWas + " <b>" + formatMeasure(correct) + "</b>.";
+    speak(s.wrongMsg + " " + s.theAnswerWas + " " + spokenMeasure(correct));
+  }
+  saveState(); updateScore();
+  document.getElementById("nextBtn").style.display="block";
+}
+
+function spokenMeasure(sxt){
+  var inches=Math.floor(sxt/16), rem=sxt%16;
+  var t = "";
+  if(inches>0) t += inches + (inches===1?" inch":" inches");
+  if(rem>0){
+    var g=gcd(rem,16), num=rem/g, den=16/g;
+    if(inches>0) t += " and ";
+    t += num + " " + (den===2?"half":den===4?"quarter":den===8?"eighth":"sixteenth") + (num>1?"s":"");
+  }
+  return t || "zero";
+}
+
+function updateScore(){
+  document.getElementById("scoreNum").textContent=state.score;
+  document.getElementById("streakNum").textContent=state.streak;
+  document.getElementById("bestNum").textContent=state.best;
+}
+
+/* ---------------- Learn mode ---------------- */
+function renderLearn(){
+  buildTape(document.getElementById("learnSvg"), 0, 1, null, {highlight:state.learnSel});
+  var s=STR[state.lang];
+  var box=document.getElementById("legend");
+  box.innerHTML="";
+  s.legend.forEach(function(item,idx){
+    var row=document.createElement("div");
+    row.className="lg-row"+(idx===state.learnSel?" active":"");
+    var h=tickInfo(idx===0?0:idx===1?8:idx===2?4:idx===3?2:1).len;
+    row.innerHTML='<div class="lg-swatch" style="height:'+(14+h*0.28)+'px"></div>'+
+                  '<div class="lg-name">'+item.n+'</div><div class="lg-desc">'+item.d+'</div>';
+    row.onclick=function(){
+      state.learnSel=idx;
+      renderLearn();
+      speak(s.learnRead + " " + item.n + ". " + item.d);
+    };
+    box.appendChild(row);
+  });
+}
+
+/* ---------------- Read aloud ---------------- */
+function speak(txt){
+  try{
+    if(!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(txt);
+    u.lang = state.lang==="es" ? "es-ES" : "en-US";
+    u.rate=0.95;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ---------------- Settings / i18n apply ---------------- */
+function applyI18n(){
+  var s=STR[state.lang];
+  document.querySelectorAll("[data-i]").forEach(function(el){
+    var key=el.getAttribute("data-i");
+    if(s[key]!==undefined && typeof s[key]==="string") el.innerHTML=s[key];
+  });
+  document.getElementById("langBtn").textContent = state.lang==="en"?"ES":"EN";
+  document.documentElement.lang=state.lang;
+}
+
+function applySettings(){
+  document.documentElement.style.setProperty("--fs", state.fontSize);
+  document.body.classList.toggle("dark", state.dark);
+  document.body.classList.toggle("contrast", state.contrast);
+  var map={ "default":"var(--body-font)" }; // handled via class instead
+  document.body.style.fontFamily = fontFamily(state.font);
+}
+function fontFamily(f){
+  if(f==="lexend") return "'Lexend',sans-serif";
+  if(f==="dyslexic") return "'OpenDyslexic',sans-serif";
+  if(f==="comic") return "'Comic Neue',cursive";
+  return "'Inter',system-ui,sans-serif";
+}
+
+/* ---------------- Persistence ---------------- */
+function saveState(){
+  try{
+    localStorage.setItem("tapeReader", JSON.stringify({
+      best:state.best, lang:state.lang, fontSize:state.fontSize,
+      font:state.font, dark:state.dark, contrast:state.contrast, difficulty:state.difficulty
+    }));
+  }catch(e){}
+}
+function loadState(){
+  try{
+    var raw=localStorage.getItem("tapeReader");
+    if(!raw) return;
+    var d=JSON.parse(raw);
+    if(d.best) state.best=d.best;
+    if(d.lang) state.lang=d.lang;
+    if(d.fontSize) state.fontSize=d.fontSize;
+    if(d.font) state.font=d.font;
+    if(typeof d.dark==="boolean") state.dark=d.dark;
+    if(typeof d.contrast==="boolean") state.contrast=d.contrast;
+    if(d.difficulty) state.difficulty=d.difficulty;
+  }catch(e){}
+}
+
+/* ---------------- Wiring ---------------- */
+function setTab(which){
+  var p=which==="practice";
+  document.getElementById("practiceView").style.display=p?"block":"none";
+  document.getElementById("learnView").style.display=p?"none":"block";
+  document.getElementById("tabPractice").classList.toggle("active",p);
+  document.getElementById("tabLearn").classList.toggle("active",!p);
+  if(!p) renderLearn();
+}
+
+function init(){
+  loadState();
+  applyI18n();
+  applySettings();
+
+  // restore difficulty UI
+  document.querySelectorAll(".diff").forEach(function(b){
+    b.classList.toggle("active", parseInt(b.dataset.diff,10)===state.difficulty);
+    b.onclick=function(){
+      state.difficulty=parseInt(b.dataset.diff,10);
+      document.querySelectorAll(".diff").forEach(function(x){x.classList.remove("active");});
+      b.classList.add("active");
+      saveState(); newQuestion();
+    };
+  });
+
+  // font chips restore
+  document.querySelectorAll('[data-act="font"]').forEach(function(b){
+    b.classList.toggle("active", b.dataset.val===state.font);
+  });
+  document.querySelectorAll('[data-act="dark"]').forEach(function(b){ b.classList.toggle("active",state.dark); });
+  document.querySelectorAll('[data-act="contrast"]').forEach(function(b){ b.classList.toggle("active",state.contrast); });
+
+  // text size chip label
+  updateSizeChip();
+
+  document.getElementById("tabPractice").onclick=function(){setTab("practice");};
+  document.getElementById("tabLearn").onclick=function(){setTab("learn");};
+  document.getElementById("nextBtn").onclick=newQuestion;
+
+  document.getElementById("langBtn").onclick=function(){
+    state.lang = state.lang==="en"?"es":"en";
+    applyI18n(); saveState();
+    if(document.getElementById("learnView").style.display!=="none") renderLearn();
+    else { renderOptions(); /* keep current tape */ }
+  };
+
+  document.getElementById("udlBtn").onclick=function(){
+    document.getElementById("udl").classList.toggle("open");
+  };
+  document.getElementById("readBtn").onclick=function(){
+    if(document.getElementById("learnView").style.display!=="none"){
+      var item=STR[state.lang].legend[state.learnSel];
+      speak(STR[state.lang].learnRead+" "+item.n+". "+item.d);
+    } else {
+      speak(STR[state.lang].promptText);
+    }
+  };
+
+  // UDL chips
+  document.querySelectorAll("#udl .chip").forEach(function(b){
+    var act=b.dataset.act;
+    if(act==="font"){
+      b.addEventListener("click",function(){
+        state.font=b.dataset.val;
+        document.querySelectorAll('[data-act="font"]').forEach(function(x){x.classList.remove("active");});
+        b.classList.add("active");
+        applySettings(); saveState();
+      });
+    } else if(act==="size"){
+      b.addEventListener("click",function(){
+        state.fontSize = state.fontSize>=1.3 ? 1 : (state.fontSize===1?1.15:1.3);
+        updateSizeChip(); applySettings(); saveState();
+      });
+    } else if(act==="dark"){
+      b.addEventListener("click",function(){
+        state.dark=!state.dark; if(state.dark) state.contrast=false;
+        b.classList.toggle("active",state.dark);
+        document.querySelectorAll('[data-act="contrast"]').forEach(function(x){x.classList.toggle("active",state.contrast);});
+        applySettings(); saveState();
+      });
+    } else if(act==="contrast"){
+      b.addEventListener("click",function(){
+        state.contrast=!state.contrast; if(state.contrast) state.dark=false;
+        b.classList.toggle("active",state.contrast);
+        document.querySelectorAll('[data-act="dark"]').forEach(function(x){x.classList.toggle("active",state.dark);});
+        applySettings(); saveState();
+      });
+    }
+  });
+
+  updateScore();
+  newQuestion();
+}
+
+function updateSizeChip(){
+  var b=document.querySelector('[data-act="size"]');
+  if(!b) return;
+  var s=STR[state.lang];
+  b.textContent = state.fontSize>=1.3 ? s.textXL : (state.fontSize>1 ? s.textLarge : s.textNormal);
+}
+
+init();
+</script>
+</body>
+</html>
